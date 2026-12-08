@@ -25,8 +25,12 @@ UNIT_MICROSIEVERT = "μSv"
 UNIT_PULSES = "pulses"
 UNIT_COUNTS_PER_MINUTE = "CPM"
 
-# The device produces a measurement frame every 5 seconds by default.
-UPDATE_INTERVAL = timedelta(seconds=5)
+# The device produces a measurement frame every 5 seconds by default, but it
+# has to be polled more often than that: after about two seconds without a
+# request it treats the next one as a new connection and turns its screen on.
+# Polled every five seconds, the screen would never go dark, neither by its
+# own timeout nor by the "Screen" switch.
+UPDATE_INTERVAL = timedelta(seconds=1)
 
 # Length of the window behind the "fast" dose rate.
 FAST_DOSE_RATE_WINDOW_SECONDS = 60
