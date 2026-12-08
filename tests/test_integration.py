@@ -232,3 +232,18 @@ async def test_dose_per_period_survives_a_restart(hass, fake_client):
     await hass.async_block_till_done()
 
     assert await dose_today_after(200) == pytest.approx(0.75)
+
+
+async def test_dose_per_period_has_no_float_noise(hass, fake_client):
+    coordinator = hass.config_entries.async_entries("radiascan")[0].runtime_data
+    start = fake_client.dose_microroentgen
+
+    # Added up one device step (0.01 µSv) at a time, plain floats drift to
+    # values like 0.0399999999999998.
+    for steps in range(1, 200):
+        fake_client.dose_microroentgen = start + steps
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+
+        dose_today = hass.states.get("sensor.radiascan_701a_dose_today").state
+        assert dose_today == str(steps / 100)

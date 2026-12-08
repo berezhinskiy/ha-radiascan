@@ -60,6 +60,9 @@ class RadiaScanSensorDescription(SensorEntityDescription):
     is_dose_rate: bool = False
 
 
+# Enough for one device dose step (0.01 µSv) expressed in mSv.
+_PERIOD_DOSE_DECIMALS = 6
+
 SENSORS: tuple[RadiaScanSensorDescription, ...] = (
     RadiaScanSensorDescription(
         key="dose_rate",
@@ -288,7 +291,10 @@ class RadiaScanPeriodDoseSensor(RadiaScanEntity, RestoreEntity, SensorEntity):
 
     @property
     def native_value(self) -> float:
-        return self._dose.microsievert / self.entity_description.microsievert_per_unit
+        # Rounded to hide the noise that adding up floats leaves behind
+        # (0.0399999999999998 instead of 0.04).
+        value = self._dose.microsievert / self.entity_description.microsievert_per_unit
+        return round(value, _PERIOD_DOSE_DECIMALS)
 
     @property
     def last_reset(self) -> datetime:

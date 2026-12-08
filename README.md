@@ -18,6 +18,7 @@ captures of the vendor's Windows software; see [Protocol](#protocol).
 | --- | --- | --- |
 | Dose rate | µSv/h | The value on the device screen: an average since the measurement started |
 | Dose rate (last minute) | µSv/h | Computed from the pulse counter over a 60 s window; reacts fast, noisier |
+| Dose rate error | % | Statistical error of the dose rate, reported by the device; shrinks as the measurement runs |
 | Dose | µSv | Accumulated dose |
 | Dose today, Dose this month | µSv | Dose since the start of the current day or month |
 | Dose this year | mSv | Dose since the start of the current year |
