@@ -51,20 +51,39 @@ The dose rate unit can be switched to nSv/h in the integration options.
 - The device in **gamma** mode with periodic recording enabled (the factory
   default). Measurements arrive only in this mode.
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
+
+### Home Assistant Marketplace
+
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=berezhinskiy&repository=ha-radiascan&category=integration)
+
+The Marketplace is built into Home Assistant 2026.11 and later. Use the
+button above, or add the repository by hand:
+
+1. Go to *Settings → Marketplace* and select **Add from link**.
+2. Enter `berezhinskiy/ha-radiascan` and select **Add**. The Marketplace asks
+   you to connect a GitHub account the first time you add a repository from a
+   link.
+3. Open **RadiaScan** in the list and select **Install**.
+
+Updates then show up under *Settings → Updates*.
 
 ### HACS
 
-1. HACS → *Integrations* → menu → *Custom repositories*.
-2. Add `https://github.com/berezhinskiy/ha-radiascan`, category *Integration*.
-3. Install **RadiaScan** and restart Home Assistant.
+On Home Assistant older than 2026.11: HACS → menu → *Custom repositories*,
+add `https://github.com/berezhinskiy/ha-radiascan` with the type
+*Integration*, install **RadiaScan** and restart Home Assistant.
 
 ### Manual
 
 Copy `custom_components/radiascan` into the `custom_components` directory of
 your Home Assistant configuration and restart.
+<!-- ha-marketplace:exclude-end -->
 
-### Setup
+## Setup
+
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=radiascan)
 
 *Settings → Devices & services → Add integration → RadiaScan.* The
 device is found automatically. The serial number field is optional: the
@@ -74,7 +93,7 @@ number is printed on the device and cannot be read over USB.
 
 - **Two dose rates, on purpose.** The device averages from the start of a
   measurement, so after hours of running its value hardly moves. Use *Dose
-  rate (last minute)* and *Alarm* for automations, *Dose rate* for a calm
+  rate (last minute)* and the alarm sensors for automations, *Dose rate* for a calm
   graph.
 - **Changing the mode or restarting the measurement clears the statistics.**
   The error starts again from ±99 %.
