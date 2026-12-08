@@ -1,0 +1,16 @@
+{
+  "domain": "radiascan",
+  "name": "RadiaScan",
+  "codeowners": [
+    "@berezhinskiy"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/berezhinskiy/ha-radiascan",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/berezhinskiy/ha-radiascan/issues",
+  "requirements": [
+    "pyusb>=1.2.1"
+  ],
+  "version": "0.1.0"
+}

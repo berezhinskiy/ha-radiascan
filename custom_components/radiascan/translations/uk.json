@@ -1,0 +1,166 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "RadiaScan",
+        "description": "Підключіть дозиметр до цього комп'ютера кабелем USB і ввімкніть його.",
+        "data": {
+          "serial_number": "Серійний номер (необов'язково)"
+        },
+        "data_description": {
+          "serial_number": "Надрукований на приладі. По USB він не читається."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Дозиметр не знайдено на USB.",
+      "unknown": "Дозиметр дав неочікувану відповідь."
+    },
+    "abort": {
+      "already_configured": "Цей дозиметр уже додано."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "dose_rate_unit": "Одиниця потужності дози",
+          "sync_time": "Виставляти годинник приладу при підключенні"
+        },
+        "data_description": {
+          "dose_rate_unit": "Зміна одиниці починає нову довготривалу статистику для сенсорів потужності дози."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "dose_rate": {
+        "name": "Потужність дози"
+      },
+      "dose_rate_fast": {
+        "name": "Потужність дози (остання хвилина)"
+      },
+      "dose_rate_error": {
+        "name": "Похибка потужності дози"
+      },
+      "dose": {
+        "name": "Доза"
+      },
+      "total_pulses": {
+        "name": "Імпульси"
+      },
+      "state": {
+        "name": "Стан",
+        "state": {
+          "measuring": "Набір статистики",
+          "normal": "Норма",
+          "alarm_1": "Тривога, рівень 1",
+          "alarm_2": "Тривога, рівень 2"
+        }
+      },
+      "count_rate": {
+        "name": "Швидкість лічби"
+      },
+      "dose_error": {
+        "name": "Похибка дози"
+      },
+      "measurement_duration": {
+        "name": "Тривалість виміру"
+      },
+      "event_log_usage": {
+        "name": "Заповнення журналу"
+      }
+    },
+    "binary_sensor": {
+      "measuring": {
+        "name": "Вимір"
+      },
+      "alarm_level_1": {
+        "name": "Тривога, рівень 1"
+      },
+      "alarm_level_2": {
+        "name": "Тривога, рівень 2"
+      }
+    },
+    "switch": {
+      "screen": {
+        "name": "Екран"
+      },
+      "sound": {
+        "name": "Звук"
+      },
+      "click_sound_on": {
+        "name": "Звук клацання"
+      },
+      "button_sound_on": {
+        "name": "Звук кнопок"
+      },
+      "leds_on": {
+        "name": "Світлодіоди"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Режим",
+        "state": {
+          "gamma": "Гамма",
+          "beta": "Бета",
+          "detection": "Виявлення",
+          "search": "Пошук",
+          "alpha": "Альфа"
+        }
+      },
+      "gamma_display": {
+        "name": "На екрані",
+        "state": {
+          "dose_rate": "Потужність дози",
+          "dose": "Доза"
+        }
+      },
+      "alarm_sound": {
+        "name": "Звук тривоги",
+        "state": {
+          "off": "Вимкнено",
+          "once": "Один раз",
+          "continuous": "Безперервно"
+        }
+      },
+      "screen_sleep": {
+        "name": "Вимкнення екрана",
+        "state": {
+          "0": "Ніколи",
+          "15": "15 секунд",
+          "30": "30 секунд",
+          "120": "2 хвилини",
+          "600": "10 хвилин"
+        }
+      },
+      "led_brightness_percent": {
+        "name": "Яскравість світлодіода"
+      },
+      "screen_contrast_percent": {
+        "name": "Контраст екрана"
+      }
+    },
+    "number": {
+      "alarm_1_microroentgen_per_hour": {
+        "name": "Поріг тривоги 1"
+      },
+      "alarm_2_microroentgen_per_hour": {
+        "name": "Поріг тривоги 2"
+      },
+      "gamma_recording_interval_seconds": {
+        "name": "Інтервал запису"
+      }
+    },
+    "button": {
+      "restart_measurement": {
+        "name": "Перезапустити вимір"
+      },
+      "sync_time": {
+        "name": "Виставити годинник"
+      }
+    }
+  }
+}

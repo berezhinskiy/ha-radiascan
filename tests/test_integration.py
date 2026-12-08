@@ -1,0 +1,189 @@
+"""Sets the integration up in Home Assistant against a fake dosimeter."""
+
+from unittest.mock import patch
+
+import pytest
+
+pytest.importorskip("pytest_homeassistant_custom_component")
+
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.radiascan.const import DOMAIN
+from custom_components.radiascan.device import (
+    DeviceInfo,
+    Measurement,
+    Mode,
+    Settings,
+    Status,
+)
+
+from .test_device_models import SETTINGS
+
+HARDWARE_ID = "0123456789ABCDEF01234567"
+
+
+class FakeClient:
+    """Stands in for the USB client and remembers what it was told."""
+
+    def __init__(self) -> None:
+        self.status = 0x120106  # gamma, measuring, result ready, screen on, sound on
+        self.settings = bytearray(SETTINGS)
+        self.total_pulses = 1000
+        self.device_seconds = 5000.0
+        self.commands: list[tuple] = []
+
+    def close(self) -> None:
+        pass
+
+    def read_device_info(self) -> DeviceInfo:
+        return DeviceInfo(HARDWARE_ID, "4.20", "3.21", "AngioScan RS-701 (v3)")
+
+    def read_status(self) -> Status:
+        return Status(self.status)
+
+    def read_settings(self) -> Settings:
+        return Settings(bytes(self.settings))
+
+    def read_measurements(self) -> list[Measurement]:
+        self.total_pulses += 2
+        self.device_seconds += 5
+        return [
+            Measurement(
+                device_seconds=self.device_seconds,
+                pulses=300,
+                seconds=1000.0,
+                dose_rate_error_percent=11.5,
+                dose_microroentgen=125,
+                dose_error_percent=1.8,
+                total_pulses=self.total_pulses,
+            )
+        ]
+
+    def read_event_log_usage_percent(self) -> float:
+        return 100.0
+
+    def write_settings(self, settings: Settings) -> None:
+        self.settings = bytearray(settings.to_bytes())
+
+    def set_time(self, when) -> None:
+        self.commands.append(("set_time",))
+
+    def set_sound(self, on: bool) -> None:
+        self.commands.append(("set_sound", on))
+
+    def set_mode(self, mode: Mode) -> None:
+        self.commands.append(("set_mode", mode))
+
+    def restart_measurement(self) -> None:
+        self.commands.append(("restart",))
+
+
+@pytest.fixture
+async def fake_client(hass):
+    client = FakeClient()
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=HARDWARE_ID, data={})
+    entry.add_to_hass(hass)
+    with patch("custom_components.radiascan.coordinator.RadiaScanClient.open", return_value=client):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        yield client
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_entities(hass, fake_client):
+    assert fake_client.commands == [("set_time",)]
+
+    dose_rate = hass.states.get("sensor.radiascan_701a_dose_rate")
+    assert float(dose_rate.state) == pytest.approx(300 / 1000 * 34.32 / 100)
+    assert dose_rate.attributes["unit_of_measurement"] == "μSv/h"
+    assert hass.states.get("sensor.radiascan_701a_dose_rate_error").state == "11.5"
+    assert hass.states.get("sensor.radiascan_701a_dose").state == "1.25"
+    assert hass.states.get("sensor.radiascan_701a_state").state == "normal"
+    assert hass.states.get("binary_sensor.radiascan_701a_alarm_level_1").state == "off"
+    assert hass.states.get("binary_sensor.radiascan_701a_alarm_level_2").state == "off"
+    assert hass.states.get("select.radiascan_701a_mode").state == "gamma"
+    assert hass.states.get("switch.radiascan_701a_sound").state == "on"
+    assert hass.states.get("switch.radiascan_701a_screen").state == "on"
+    assert hass.states.get("number.radiascan_701a_alarm_threshold_1").state == "0.3"
+    assert hass.states.get("select.radiascan_701a_screen_timeout").state == "120"
+    assert hass.states.get("binary_sensor.radiascan_701a_measuring").state == "on"
+
+
+async def test_commands(hass, fake_client):
+    await hass.services.async_call(
+        "switch", "turn_off", {"entity_id": "switch.radiascan_701a_sound"}, blocking=True
+    )
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": "select.radiascan_701a_mode", "option": "search"},
+        blocking=True,
+    )
+    await hass.services.async_call(
+        "button", "press", {"entity_id": "button.radiascan_701a_restart_measurement"}, blocking=True
+    )
+    assert fake_client.commands[1:] == [
+        ("set_sound", False),
+        ("set_mode", Mode.SEARCH),
+        ("restart",),
+    ]
+
+
+async def test_settings_are_changed_in_place(hass, fake_client):
+    await hass.services.async_call(
+        "number",
+        "set_value",
+        {"entity_id": "number.radiascan_701a_alarm_threshold_1", "value": 0.4},
+        blocking=True,
+    )
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": "select.radiascan_701a_screen_timeout", "option": "15"},
+        blocking=True,
+    )
+    settings = Settings(bytes(fake_client.settings))
+    assert settings.alarm_1_microroentgen_per_hour == 40
+    assert settings.screen_sleep == 1
+    assert settings.alarm_2_microroentgen_per_hour == 120
+
+
+async def test_threshold_order_is_enforced(hass, fake_client):
+    from homeassistant.exceptions import ServiceValidationError
+
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            "number",
+            "set_value",
+            {"entity_id": "number.radiascan_701a_alarm_threshold_1", "value": 5.0},
+            blocking=True,
+        )
+
+
+@pytest.mark.parametrize(
+    ("status", "state", "alarm_1", "alarm_2"),
+    [
+        (0x118106, "measuring", "off", "off"),
+        (0x128106, "normal", "off", "off"),
+        (0x138106, "alarm_1", "on", "off"),
+        (0x148106, "alarm_2", "on", "on"),
+    ],
+)
+async def test_state_and_alarms_follow_the_device(
+    hass, fake_client, status, state, alarm_1, alarm_2
+):
+    fake_client.status = status
+    await hass.config_entries.async_entries("radiascan")[0].runtime_data.async_refresh()
+    await hass.async_block_till_done()
+
+    assert hass.states.get("sensor.radiascan_701a_state").state == state
+    assert hass.states.get("binary_sensor.radiascan_701a_alarm_level_1").state == alarm_1
+    assert hass.states.get("binary_sensor.radiascan_701a_alarm_level_2").state == alarm_2
+
+
+async def test_no_dose_rate_while_measuring(hass, fake_client):
+    fake_client.status = 0x118106  # still collecting pulses, no result yet
+    await hass.config_entries.async_entries("radiascan")[0].runtime_data.async_refresh()
+    await hass.async_block_till_done()
+
+    assert hass.states.get("sensor.radiascan_701a_dose_rate").state == "unknown"

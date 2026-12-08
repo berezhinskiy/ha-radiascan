@@ -1,0 +1,166 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "RadiaScan",
+        "description": "Connect the dosimeter to this machine with a USB cable and turn it on.",
+        "data": {
+          "serial_number": "Serial number (optional)"
+        },
+        "data_description": {
+          "serial_number": "Printed on the device. It cannot be read over USB."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The dosimeter was not found on USB.",
+      "unknown": "The dosimeter gave an unexpected answer."
+    },
+    "abort": {
+      "already_configured": "This dosimeter is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "dose_rate_unit": "Dose rate unit",
+          "sync_time": "Set the device clock on connect"
+        },
+        "data_description": {
+          "dose_rate_unit": "Changing the unit starts new long-term statistics for the dose rate sensors."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "dose_rate": {
+        "name": "Dose rate"
+      },
+      "dose_rate_fast": {
+        "name": "Dose rate (last minute)"
+      },
+      "dose_rate_error": {
+        "name": "Dose rate error"
+      },
+      "dose": {
+        "name": "Dose"
+      },
+      "total_pulses": {
+        "name": "Pulses"
+      },
+      "state": {
+        "name": "State",
+        "state": {
+          "measuring": "Measuring",
+          "normal": "Normal",
+          "alarm_1": "Alarm level 1",
+          "alarm_2": "Alarm level 2"
+        }
+      },
+      "count_rate": {
+        "name": "Count rate"
+      },
+      "dose_error": {
+        "name": "Dose error"
+      },
+      "measurement_duration": {
+        "name": "Measurement duration"
+      },
+      "event_log_usage": {
+        "name": "Event log usage"
+      }
+    },
+    "binary_sensor": {
+      "measuring": {
+        "name": "Measuring"
+      },
+      "alarm_level_1": {
+        "name": "Alarm level 1"
+      },
+      "alarm_level_2": {
+        "name": "Alarm level 2"
+      }
+    },
+    "switch": {
+      "screen": {
+        "name": "Screen"
+      },
+      "sound": {
+        "name": "Sound"
+      },
+      "click_sound_on": {
+        "name": "Click sound"
+      },
+      "button_sound_on": {
+        "name": "Button sound"
+      },
+      "leds_on": {
+        "name": "LEDs"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "gamma": "Gamma",
+          "beta": "Beta",
+          "detection": "Detection",
+          "search": "Search",
+          "alpha": "Alpha"
+        }
+      },
+      "gamma_display": {
+        "name": "Screen shows",
+        "state": {
+          "dose_rate": "Dose rate",
+          "dose": "Dose"
+        }
+      },
+      "alarm_sound": {
+        "name": "Alarm sound",
+        "state": {
+          "off": "Off",
+          "once": "Once",
+          "continuous": "Continuous"
+        }
+      },
+      "screen_sleep": {
+        "name": "Screen timeout",
+        "state": {
+          "0": "Never",
+          "15": "15 seconds",
+          "30": "30 seconds",
+          "120": "2 minutes",
+          "600": "10 minutes"
+        }
+      },
+      "led_brightness_percent": {
+        "name": "LED brightness"
+      },
+      "screen_contrast_percent": {
+        "name": "Screen contrast"
+      }
+    },
+    "number": {
+      "alarm_1_microroentgen_per_hour": {
+        "name": "Alarm threshold 1"
+      },
+      "alarm_2_microroentgen_per_hour": {
+        "name": "Alarm threshold 2"
+      },
+      "gamma_recording_interval_seconds": {
+        "name": "Recording interval"
+      }
+    },
+    "button": {
+      "restart_measurement": {
+        "name": "Restart measurement"
+      },
+      "sync_time": {
+        "name": "Set clock"
+      }
+    }
+  }
+}

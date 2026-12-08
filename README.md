@@ -1,0 +1,128 @@
+# RadiaScan for Home Assistant
+
+A Home Assistant integration for the **RadiaScan-701A** dosimeter-radiometer
+(AngioScan). It talks to the device directly over USB: no vendor software, no
+Windows machine, no cloud.
+
+The USB protocol is not documented by the vendor. It was worked out from USB
+captures of the vendor's Windows software; see [Protocol](#protocol).
+
+> **Status: early.** Reading is verified on one device with firmware 4.20.
+> Treat the control entities as experimental and please report what you see.
+
+## What you get
+
+**Measurements**
+
+| Entity | Unit | Notes |
+| --- | --- | --- |
+| Dose rate | µSv/h | The value on the device screen: an average since the measurement started |
+| Dose rate (last minute) | µSv/h | Computed from the pulse counter over a 60 s window; reacts fast, noisier |
+| Dose rate error | % | Statistical error reported by the device |
+| Dose | µSv | Accumulated dose |
+| Pulses | pulses | Running Geiger tube pulse counter |
+| State | measuring / normal / alarm 1 / alarm 2 | What the device itself reports. "Measuring" means it is still collecting pulses and has no result yet (about a minute at background level, also after every restart) |
+| Alarm level 1, Alarm level 2 | on / off | Binary sensors for the device's own two alarms, the ones behind its LED and sound. Level 1 stays on while level 2 is active |
+
+Count rate (CPM) and the diagnostic sensors (dose error, measurement duration, event log usage) exist too, disabled by
+default.
+
+**Controls**
+
+- Mode: gamma, search, detection, beta, alpha
+- Screen and sound switches
+- Restart measurement button
+- What the screen shows in gamma mode: dose rate or dose
+
+**Device settings**
+
+- Alarm thresholds 1 and 2
+- Click sound, alarm sound, screen timeout
+- Disabled by default: LEDs, LED brightness, button sound, screen contrast,
+  recording interval
+
+The dose rate unit can be switched to nSv/h in the integration options.
+
+## Requirements
+
+- A RadiaScan-701A connected by USB to the machine that runs Home Assistant.
+  On Home Assistant OS in a virtual machine, pass the USB device
+  (`0483:a021`) through to the VM.
+- The device in **gamma** mode with periodic recording enabled (the factory
+  default). Measurements arrive only in this mode.
+
+## Installation
+
+### HACS
+
+1. HACS → *Integrations* → menu → *Custom repositories*.
+2. Add `https://github.com/berezhinskiy/ha-radiascan`, category *Integration*.
+3. Install **RadiaScan** and restart Home Assistant.
+
+### Manual
+
+Copy `custom_components/radiascan` into the `custom_components` directory of
+your Home Assistant configuration and restart.
+
+### Setup
+
+*Settings → Devices & services → Add integration → RadiaScan.* The
+device is found automatically. The serial number field is optional: the
+number is printed on the device and cannot be read over USB.
+
+## Good to know
+
+- **Two dose rates, on purpose.** The device averages from the start of a
+  measurement, so after hours of running its value hardly moves. Use *Dose
+  rate (last minute)* and *Alarm* for automations, *Dose rate* for a calm
+  graph.
+- **Changing the mode or restarting the measurement clears the statistics.**
+  The error starts again from ±99 %.
+- **Beta and alpha modes need a person at the device** (two measurements,
+  with and without the filter). For unattended monitoring use gamma.
+- **Running 24/7?** Turn the screen off; the OLED wears out.
+- **Units.** The device works in roentgen internally whatever its screen
+  shows. The integration always converts to sievert (100 µR = 1 µSv).
+- **Sensitivity.** Pulses are converted with a factor of about 104.9 pulses
+  per µR, fitted to the vendor software's output on one device. Another unit
+  may be calibrated slightly differently.
+
+## Protocol
+
+The device is a vendor-class USB device (`0483:a021`) with two bulk
+endpoints. Every message is `u32 length | channel | sub-channel | 0 |
+sequence | payload`. The integration uses these requests:
+
+| Request | Purpose |
+| --- | --- |
+| `00 0a` | Collect queued measurement frames |
+| `05 00` | Read the status register |
+| `24 08` / `25 08` | Read / write a register (mode, run, sound, screen) |
+| `03 09` / `02 09` | Read / write the 120-byte settings block |
+| `03 0a` | Set the clock |
+| `0a 00`, `0b 00`, `01 01` | Versions, hardware ID, model |
+
+The protocol code lives in
+[`custom_components/radiascan/device`](custom_components/radiascan/device)
+and does not depend on Home Assistant. To try it from a terminal:
+
+```bash
+uv run --with pyusb python scripts/read_device.py
+```
+
+The script only reads.
+
+## Not supported
+
+Calibration data, the device's own event log, the live screen image, firmware
+update, schedules, and the settings of the beta, alpha, detection and search
+modes.
+
+## Disclaimer
+
+This is a hobby project, not affiliated with the device's manufacturer. Do
+not rely on it for safety decisions.
+
+## License
+
+[MIT](LICENSE)

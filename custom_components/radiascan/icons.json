@@ -1,0 +1,133 @@
+{
+  "entity": {
+    "sensor": {
+      "dose_rate": {
+        "default": "mdi:radioactive"
+      },
+      "dose_rate_fast": {
+        "default": "mdi:radioactive-circle-outline"
+      },
+      "dose_rate_error": {
+        "default": "mdi:plus-minus-variant"
+      },
+      "dose": {
+        "default": "mdi:sigma"
+      },
+      "total_pulses": {
+        "default": "mdi:pulse"
+      },
+      "state": {
+        "default": "mdi:shield-check-outline",
+        "state": {
+          "measuring": "mdi:timer-sand",
+          "alarm_1": "mdi:radioactive",
+          "alarm_2": "mdi:radioactive-circle"
+        }
+      },
+      "count_rate": {
+        "default": "mdi:pulse"
+      },
+      "dose_error": {
+        "default": "mdi:plus-minus-variant"
+      },
+      "measurement_duration": {
+        "default": "mdi:timer-outline"
+      },
+      "event_log_usage": {
+        "default": "mdi:database-outline"
+      }
+    },
+    "binary_sensor": {
+      "measuring": {
+        "default": "mdi:timer-sand",
+        "state": {
+          "off": "mdi:timer-sand-paused"
+        }
+      },
+      "alarm_level_1": {
+        "default": "mdi:radioactive-off",
+        "state": {
+          "on": "mdi:radioactive"
+        }
+      },
+      "alarm_level_2": {
+        "default": "mdi:radioactive-off",
+        "state": {
+          "on": "mdi:radioactive-circle"
+        }
+      }
+    },
+    "switch": {
+      "screen": {
+        "default": "mdi:monitor",
+        "state": {
+          "off": "mdi:monitor-off"
+        }
+      },
+      "sound": {
+        "default": "mdi:volume-high",
+        "state": {
+          "off": "mdi:volume-off"
+        }
+      },
+      "click_sound_on": {
+        "default": "mdi:metronome"
+      },
+      "button_sound_on": {
+        "default": "mdi:gesture-tap-button"
+      },
+      "leds_on": {
+        "default": "mdi:led-on",
+        "state": {
+          "off": "mdi:led-off"
+        }
+      }
+    },
+    "select": {
+      "mode": {
+        "default": "mdi:radioactive",
+        "state": {
+          "gamma": "mdi:gamma",
+          "beta": "mdi:beta",
+          "alpha": "mdi:alpha",
+          "detection": "mdi:radar",
+          "search": "mdi:magnify-scan"
+        }
+      },
+      "gamma_display": {
+        "default": "mdi:swap-horizontal"
+      },
+      "alarm_sound": {
+        "default": "mdi:bell-ring-outline"
+      },
+      "screen_sleep": {
+        "default": "mdi:sleep"
+      },
+      "led_brightness_percent": {
+        "default": "mdi:brightness-6"
+      },
+      "screen_contrast_percent": {
+        "default": "mdi:contrast-circle"
+      }
+    },
+    "number": {
+      "alarm_1_microroentgen_per_hour": {
+        "default": "mdi:alert-outline"
+      },
+      "alarm_2_microroentgen_per_hour": {
+        "default": "mdi:alert"
+      },
+      "gamma_recording_interval_seconds": {
+        "default": "mdi:timer-cog-outline"
+      }
+    },
+    "button": {
+      "restart_measurement": {
+        "default": "mdi:restart"
+      },
+      "sync_time": {
+        "default": "mdi:clock-check-outline"
+      }
+    }
+  }
+}
