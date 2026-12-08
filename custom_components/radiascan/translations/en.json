@@ -47,6 +47,15 @@
       "dose": {
         "name": "Dose"
       },
+      "dose_today": {
+        "name": "Dose today"
+      },
+      "dose_this_month": {
+        "name": "Dose this month"
+      },
+      "dose_this_year": {
+        "name": "Dose this year"
+      },
       "total_pulses": {
         "name": "Pulses"
       },

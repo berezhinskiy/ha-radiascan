@@ -13,6 +13,15 @@
       "dose": {
         "default": "mdi:sigma"
       },
+      "dose_today": {
+        "default": "mdi:calendar-today"
+      },
+      "dose_this_month": {
+        "default": "mdi:calendar-month"
+      },
+      "dose_this_year": {
+        "default": "mdi:calendar-blank-multiple"
+      },
       "total_pulses": {
         "default": "mdi:pulse"
       },

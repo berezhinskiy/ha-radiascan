@@ -1,9 +1,15 @@
-"""Sensors: dose rate, dose, pulse counts and the measurement state."""
+"""Sensors: dose rate, dose, pulse counts and the measurement state.
+
+The dose of the current day, month and year is kept here too: the device
+only counts one running total.
+"""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
+from typing import Any, Self
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -12,8 +18,10 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTime
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.restore_state import ExtraStoredData, RestoreEntity
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_DOSE_RATE_UNIT,
@@ -24,6 +32,7 @@ from .const import (
     STATE_NORMAL,
     UNIT_COUNTS_PER_MINUTE,
     UNIT_MICROSIEVERT,
+    UNIT_MILLISIEVERT,
     UNIT_NANOSIEVERT_PER_HOUR,
     UNIT_PULSES,
 )
@@ -140,6 +149,47 @@ SENSORS: tuple[RadiaScanSensorDescription, ...] = (
     ),
 )
 
+_MICROSIEVERT_PER_MILLISIEVERT = 1000
+
+
+@dataclass(frozen=True, kw_only=True)
+class RadiaScanPeriodDoseDescription(SensorEntityDescription):
+    """Describes a dose sensor that starts from zero every calendar period."""
+
+    # Start of the period that the given local time falls into.
+    period_start_fn: Callable[[datetime], datetime]
+    microsievert_per_unit: float = 1
+
+
+def _start_of_day(now: datetime) -> datetime:
+    return now.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+PERIOD_DOSE_SENSORS: tuple[RadiaScanPeriodDoseDescription, ...] = (
+    RadiaScanPeriodDoseDescription(
+        key="dose_today",
+        translation_key="dose_today",
+        native_unit_of_measurement=UNIT_MICROSIEVERT,
+        suggested_display_precision=2,
+        period_start_fn=_start_of_day,
+    ),
+    RadiaScanPeriodDoseDescription(
+        key="dose_this_month",
+        translation_key="dose_this_month",
+        native_unit_of_measurement=UNIT_MICROSIEVERT,
+        suggested_display_precision=1,
+        period_start_fn=lambda now: _start_of_day(now).replace(day=1),
+    ),
+    RadiaScanPeriodDoseDescription(
+        key="dose_this_year",
+        translation_key="dose_this_year",
+        native_unit_of_measurement=UNIT_MILLISIEVERT,
+        suggested_display_precision=3,
+        microsievert_per_unit=_MICROSIEVERT_PER_MILLISIEVERT,
+        period_start_fn=lambda now: _start_of_day(now).replace(month=1, day=1),
+    ),
+)
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -147,7 +197,15 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     coordinator = entry.runtime_data
-    async_add_entities(RadiaScanSensor(coordinator, description) for description in SENSORS)
+    async_add_entities(
+        [
+            *(RadiaScanSensor(coordinator, description) for description in SENSORS),
+            *(
+                RadiaScanPeriodDoseSensor(coordinator, description)
+                for description in PERIOD_DOSE_SENSORS
+            ),
+        ]
+    )
 
 
 class RadiaScanSensor(RadiaScanEntity, SensorEntity):
@@ -173,3 +231,88 @@ class RadiaScanSensor(RadiaScanEntity, SensorEntity):
         if self._in_nanosievert:
             return value * _NANOSIEVERT_PER_MICROSIEVERT
         return value
+
+
+@dataclass
+class _PeriodDose(ExtraStoredData):
+    """What a period dose sensor has to remember across restarts."""
+
+    period_start: datetime
+    microsievert: float
+    # The device's running dose when it was last added to this period.
+    device_microsievert: float | None
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "period_start": self.period_start.isoformat(),
+            "microsievert": self.microsievert,
+            "device_microsievert": self.device_microsievert,
+        }
+
+    @classmethod
+    def from_dict(cls, stored: dict[str, Any]) -> Self | None:
+        period_start = dt_util.parse_datetime(stored.get("period_start", ""))
+        if period_start is None:
+            return None
+        return cls(period_start, stored["microsievert"], stored["device_microsievert"])
+
+
+class RadiaScanPeriodDoseSensor(RadiaScanEntity, RestoreEntity, SensorEntity):
+    """Dose accumulated since the start of the current day, month or year.
+
+    The device keeps one running dose. This sensor adds up its increments and
+    starts again from zero when a new period begins. The running dose keeps
+    counting while Home Assistant is down, so that dose is not lost: it is
+    added once Home Assistant is back.
+    """
+
+    entity_description: RadiaScanPeriodDoseDescription
+    _attr_state_class = SensorStateClass.TOTAL
+
+    def __init__(
+        self, coordinator: RadiaScanCoordinator, description: RadiaScanPeriodDoseDescription
+    ) -> None:
+        super().__init__(coordinator, description)
+        self._dose = _PeriodDose(self._current_period_start(), 0.0, None)
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if (stored := await self.async_get_last_extra_data()) is not None:
+            self._dose = _PeriodDose.from_dict(stored.as_dict()) or self._dose
+        self._add_new_dose()
+
+    @property
+    def extra_restore_state_data(self) -> _PeriodDose:
+        return self._dose
+
+    @property
+    def native_value(self) -> float:
+        return self._dose.microsievert / self.entity_description.microsievert_per_unit
+
+    @property
+    def last_reset(self) -> datetime:
+        return self._dose.period_start
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._add_new_dose()
+        super()._handle_coordinator_update()
+
+    def _current_period_start(self) -> datetime:
+        return self.entity_description.period_start_fn(dt_util.now())
+
+    def _add_new_dose(self) -> None:
+        dose = self._dose
+        if (period_start := self._current_period_start()) != dose.period_start:
+            dose.period_start = period_start
+            dose.microsievert = 0.0
+
+        measurement = self.data.measurement
+        if measurement is None:
+            return
+        device_microsievert = measurement.dose_microsievert
+        # A running dose that went down means the device counter started
+        # over; there is no increment to add, only a new point to count from.
+        if dose.device_microsievert is not None and device_microsievert > dose.device_microsievert:
+            dose.microsievert += device_microsievert - dose.device_microsievert
+        dose.device_microsievert = device_microsievert

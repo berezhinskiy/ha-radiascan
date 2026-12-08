@@ -20,6 +20,8 @@ captures of the vendor's Windows software; see [Protocol](#protocol).
 | Dose rate (last minute) | µSv/h | Computed from the pulse counter over a 60 s window; reacts fast, noisier |
 | Dose rate error | % | Statistical error reported by the device |
 | Dose | µSv | Accumulated dose |
+| Dose today, Dose this month | µSv | Dose since the start of the current day or month |
+| Dose this year | mSv | Dose since the start of the current year |
 | Pulses | pulses | Running Geiger tube pulse counter |
 | State | measuring / normal / alarm 1 / alarm 2 | What the device itself reports. "Measuring" means it is still collecting pulses and has no result yet (about a minute at background level, also after every restart) |
 | Alarm level 1, Alarm level 2 | on / off | Binary sensors for the device's own two alarms, the ones behind its LED and sound. Level 1 stays on while level 2 is active |

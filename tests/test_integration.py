@@ -30,6 +30,7 @@ class FakeClient:
         self.settings = bytearray(SETTINGS)
         self.total_pulses = 1000
         self.device_seconds = 5000.0
+        self.dose_microroentgen = 125
         self.commands: list[tuple] = []
 
     def close(self) -> None:
@@ -53,7 +54,7 @@ class FakeClient:
                 pulses=300,
                 seconds=1000.0,
                 dose_rate_error_percent=11.5,
-                dose_microroentgen=125,
+                dose_microroentgen=self.dose_microroentgen,
                 dose_error_percent=1.8,
                 total_pulses=self.total_pulses,
             )
@@ -187,3 +188,47 @@ async def test_no_dose_rate_while_measuring(hass, fake_client):
     await hass.async_block_till_done()
 
     assert hass.states.get("sensor.radiascan_701a_dose_rate").state == "unknown"
+
+
+async def test_dose_per_period(hass, fake_client, freezer):
+    coordinator = hass.config_entries.async_entries("radiascan")[0].runtime_data
+
+    async def dose_after(microroentgen: int) -> tuple[float, float, float]:
+        fake_client.dose_microroentgen = microroentgen
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        return tuple(
+            float(hass.states.get(f"sensor.radiascan_701a_dose_{period}").state)
+            for period in ("today", "this_month", "this_year")
+        )
+
+    # Only what is added while the sensors exist counts, not the running total.
+    assert await dose_after(125) == (0, 0, 0)
+    assert await dose_after(175) == pytest.approx((0.5, 0.5, 0.0005))
+
+    freezer.tick(86400)  # the next day: the daily sensor starts over
+    assert await dose_after(175) == pytest.approx((0, 0.5, 0.0005))
+    assert await dose_after(200) == pytest.approx((0.25, 0.75, 0.00075))
+
+    # The device counter started over: nothing is added, nothing is lost.
+    assert await dose_after(10) == pytest.approx((0.25, 0.75, 0.00075))
+    assert await dose_after(30) == pytest.approx((0.45, 0.95, 0.00095))
+
+
+async def test_dose_per_period_survives_a_restart(hass, fake_client):
+    entry = hass.config_entries.async_entries("radiascan")[0]
+
+    async def dose_today_after(microroentgen: int) -> float:
+        fake_client.dose_microroentgen = microroentgen
+        await entry.runtime_data.async_refresh()
+        await hass.async_block_till_done()
+        return float(hass.states.get("sensor.radiascan_701a_dose_today").state)
+
+    assert await dose_today_after(175) == pytest.approx(0.5)
+
+    # While Home Assistant is away the device keeps counting.
+    fake_client.dose_microroentgen = 200
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert await dose_today_after(200) == pytest.approx(0.75)

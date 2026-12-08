@@ -47,6 +47,15 @@
       "dose": {
         "name": "Доза"
       },
+      "dose_today": {
+        "name": "Доза за сьогодні"
+      },
+      "dose_this_month": {
+        "name": "Доза за місяць"
+      },
+      "dose_this_year": {
+        "name": "Доза за рік"
+      },
       "total_pulses": {
         "name": "Імпульси"
       },
