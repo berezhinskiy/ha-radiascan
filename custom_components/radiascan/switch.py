@@ -47,14 +47,16 @@ SWITCHES: tuple[RadiaScanSwitchDescription, ...] = (
     RadiaScanSwitchDescription(
         key="sound",
         translation_key="sound",
+        # The master switch: off silences pulse, button and alarm sounds alike.
+        entity_category=EntityCategory.CONFIG,
         is_on_fn=lambda data: data.status.sound_on,
         set_fn=lambda coordinator, on: coordinator.async_command(
             lambda client: client.set_sound(on)
         ),
     ),
     _setting_switch("click_sound_on", enabled_by_default=True),
-    _setting_switch("button_sound_on", enabled_by_default=False),
-    _setting_switch("leds_on", enabled_by_default=False),
+    _setting_switch("button_sound_on", enabled_by_default=True),
+    _setting_switch("leds_on", enabled_by_default=True),
 )
 
 

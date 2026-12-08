@@ -97,10 +97,10 @@
         "name": "Screen"
       },
       "sound": {
-        "name": "Sound"
+        "name": "All sounds"
       },
       "click_sound_on": {
-        "name": "Click sound"
+        "name": "Pulse sound"
       },
       "button_sound_on": {
         "name": "Button sound"

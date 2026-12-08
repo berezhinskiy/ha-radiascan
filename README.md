@@ -18,30 +18,28 @@ captures of the vendor's Windows software; see [Protocol](#protocol).
 | --- | --- | --- |
 | Dose rate | µSv/h | The value on the device screen: an average since the measurement started |
 | Dose rate (last minute) | µSv/h | Computed from the pulse counter over a 60 s window; reacts fast, noisier |
-| Dose rate error | % | Statistical error reported by the device |
 | Dose | µSv | Accumulated dose |
 | Dose today, Dose this month | µSv | Dose since the start of the current day or month |
 | Dose this year | mSv | Dose since the start of the current year |
-| Pulses | pulses | Running Geiger tube pulse counter |
 | State | measuring / normal / alarm 1 / alarm 2 | What the device itself reports. "Measuring" means it is still collecting pulses and has no result yet (about a minute at background level, also after every restart) |
 | Alarm level 1, Alarm level 2 | on / off | Binary sensors for the device's own two alarms, the ones behind its LED and sound. Level 1 stays on while level 2 is active |
 
-Count rate (CPM) and the diagnostic sensors (dose error, measurement duration, event log usage) exist too, disabled by
-default.
+Disabled by default: Pulses (the raw Geiger tube pulse counter), Count rate (CPM) and the diagnostic sensors (dose
+error, measurement duration, event log usage).
 
 **Controls**
 
 - Mode: gamma, search, detection, beta, alpha
-- Screen and sound switches
+- Screen switch
 - Restart measurement button
 - What the screen shows in gamma mode: dose rate or dose
 
 **Device settings**
 
 - Alarm thresholds 1 and 2
-- Click sound, alarm sound, screen timeout
-- Disabled by default: LEDs, LED brightness, button sound, screen contrast,
-  recording interval
+- All sounds (the master switch), pulse sound (the click on every registered pulse), button sound, alarm sound
+- LEDs, LED brightness, screen timeout
+- Disabled by default: screen contrast, recording interval
 
 The dose rate unit can be switched to nSv/h in the integration options.
 

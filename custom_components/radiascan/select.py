@@ -95,7 +95,7 @@ SELECTS: tuple[RadiaScanSelectDescription, ...] = (
     _setting_select(
         "led_brightness_percent",
         Settings.LED_BRIGHTNESS_PERCENT,
-        enabled_by_default=False,
+        enabled_by_default=True,
         stored_as_index=False,
     ),
     _setting_select(

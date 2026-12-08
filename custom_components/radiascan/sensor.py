@@ -100,6 +100,7 @@ SENSORS: tuple[RadiaScanSensorDescription, ...] = (
         translation_key="total_pulses",
         native_unit_of_measurement=UNIT_PULSES,
         state_class=SensorStateClass.TOTAL_INCREASING,
+        entity_registry_enabled_default=False,
         value_fn=lambda data: data.measurement.total_pulses if data.measurement else None,
     ),
     RadiaScanSensorDescription(

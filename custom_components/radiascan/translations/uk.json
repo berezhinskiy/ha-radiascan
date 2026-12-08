@@ -97,10 +97,10 @@
         "name": "Екран"
       },
       "sound": {
-        "name": "Звук"
+        "name": "Усі звуки"
       },
       "click_sound_on": {
-        "name": "Звук клацання"
+        "name": "Звук імпульсів"
       },
       "button_sound_on": {
         "name": "Звук кнопок"

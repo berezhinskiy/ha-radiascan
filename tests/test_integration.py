@@ -103,7 +103,7 @@ async def test_entities(hass, fake_client):
     assert hass.states.get("binary_sensor.radiascan_701a_alarm_level_1").state == "off"
     assert hass.states.get("binary_sensor.radiascan_701a_alarm_level_2").state == "off"
     assert hass.states.get("select.radiascan_701a_mode").state == "gamma"
-    assert hass.states.get("switch.radiascan_701a_sound").state == "on"
+    assert hass.states.get("switch.radiascan_701a_all_sounds").state == "on"
     assert hass.states.get("switch.radiascan_701a_screen").state == "on"
     assert hass.states.get("number.radiascan_701a_alarm_threshold_1").state == "0.3"
     assert hass.states.get("select.radiascan_701a_screen_timeout").state == "120"
@@ -112,7 +112,7 @@ async def test_entities(hass, fake_client):
 
 async def test_commands(hass, fake_client):
     await hass.services.async_call(
-        "switch", "turn_off", {"entity_id": "switch.radiascan_701a_sound"}, blocking=True
+        "switch", "turn_off", {"entity_id": "switch.radiascan_701a_all_sounds"}, blocking=True
     )
     await hass.services.async_call(
         "select",
