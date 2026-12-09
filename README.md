@@ -115,6 +115,7 @@ sequence | payload`. The integration uses these requests:
 
 | Request | Purpose |
 | --- | --- |
+| `07 00` | Open a session. A device that has just been switched on refuses most requests until it gets this one |
 | `00 0a` | Collect queued measurement frames |
 | `05 00` | Read the status register |
 | `24 08` / `25 08` | Read / write a register (mode, run, sound, screen) |

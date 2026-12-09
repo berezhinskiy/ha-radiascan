@@ -11,6 +11,7 @@ import usb.util
 from .const import (
     ENDPOINT_IN,
     ENDPOINT_OUT,
+    HELLO_PAYLOAD,
     MEASUREMENT_FRAME_SIZE,
     REPLY_OK,
     SEQUENCE_COUNT,
@@ -74,6 +75,11 @@ class RadiaScanClient:
         except usb.core.USBError as err:
             raise RadiaScanConnectionError(f"cannot claim the device: {err}") from err
         client._discard_pending_input()
+        try:
+            client._say_hello()
+        except RadiaScanError:
+            client.close()
+            raise
         return client
 
     def close(self) -> None:
@@ -90,6 +96,15 @@ class RadiaScanClient:
                 self._usb.read(ENDPOINT_IN, _READ_CHUNK, timeout=50)
         except usb.core.USBError:
             return
+
+    def _say_hello(self) -> None:
+        """Open a session with the device.
+
+        A device that has just been switched on answers status and
+        measurement requests right away, but refuses everything else
+        (versions, settings, registers) until it has seen this request.
+        """
+        self._request(Command.HELLO, HELLO_PAYLOAD)
 
     # --- transport ---------------------------------------------------------
 

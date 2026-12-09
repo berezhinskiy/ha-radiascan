@@ -148,3 +148,53 @@ def test_pulse_rate_window_ignores_repeated_frame(device):
     window.add(_frame(device, 1060, 524))
     window.add(_frame(device, 1060, 524))
     assert window.counts_per_minute == pytest.approx(24)
+
+
+class FakeUsbDevice:
+    """A device that, like a freshly switched on one, wants a hello first."""
+
+    def __init__(self):
+        self.said_hello = False
+        self.requests = []
+        self._pending = b""
+
+    def set_configuration(self):
+        pass
+
+    def write(self, endpoint, data, timeout=None):
+        channel, sub_channel = data[4], data[5]
+        self.requests.append((channel, sub_channel))
+        if (channel, sub_channel) == (0x07, 0x00):
+            self.said_hello = True
+            reply = bytes.fromhex("07000080 32ff01ff 00200010")
+        elif (channel, sub_channel) == (0x05, 0x00):
+            reply = bytes.fromhex("05000080 06811200")
+        elif not self.said_hello:
+            reply = bytes.fromhex("060000e0")  # refused
+        else:
+            reply = bytes([channel, sub_channel, 0x00, 0x80])
+        self._pending = len(reply).to_bytes(4, "little") + reply
+
+    def read(self, endpoint, size, timeout=None):
+        import usb.core
+
+        if not self._pending:
+            raise usb.core.USBTimeoutError("timeout")
+        data, self._pending = self._pending, b""
+        return data
+
+
+def test_client_says_hello_before_anything_else(device, monkeypatch):
+    usb_device = FakeUsbDevice()
+    monkeypatch.setattr("usb.core.find", lambda **kwargs: usb_device)
+    monkeypatch.setattr("usb.util.claim_interface", lambda *args: None)
+    monkeypatch.setattr("usb.util.release_interface", lambda *args: None)
+    monkeypatch.setattr("usb.util.dispose_resources", lambda *args: None)
+
+    client = device.RadiaScanClient.open()
+    assert usb_device.requests == [(0x07, 0x00)]
+
+    # A request the device refuses until a session is open.
+    client.write_settings(device.Settings(SETTINGS))
+    assert client.read_status().raw == 0x128106
+    client.close()

@@ -28,6 +28,10 @@ SEQUENCE_FIRST = 0x80
 SEQUENCE_COUNT = 0x20
 REPLY_OK = 0x80
 
+# Payload of the HELLO request, as the vendor software sends it. It looks
+# like the protocol version the host speaks; the device answers with its own.
+HELLO_PAYLOAD = bytes([0x01, 0xFF, 0x12, 0xFF])
+
 
 class Command(Enum):
     """Request types; the value is the (channel, sub-channel) pair."""
@@ -38,6 +42,7 @@ class Command(Enum):
     READ_SETTINGS = (0x03, 0x09)
     SET_TIME = (0x03, 0x0A)
     READ_STATUS = (0x05, 0x00)
+    HELLO = (0x07, 0x00)
     VERSIONS = (0x0A, 0x00)
     HARDWARE_ID = (0x0B, 0x00)
     READ_REGISTER = (0x24, 0x08)
