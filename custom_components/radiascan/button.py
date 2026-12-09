@@ -1,4 +1,4 @@
-"""Buttons: restart the measurement, set the device clock."""
+"""Buttons: switch the device on, restart the measurement, set the clock, erase the log."""
 
 from __future__ import annotations
 
@@ -25,6 +25,11 @@ class RadiaScanButtonDescription(ButtonEntityDescription):
 
 BUTTONS: tuple[RadiaScanButtonDescription, ...] = (
     RadiaScanButtonDescription(
+        key="power_on",
+        translation_key="power_on",
+        press_fn=lambda client: client.power_on(),
+    ),
+    RadiaScanButtonDescription(
         key="restart_measurement",
         translation_key="restart_measurement",
         press_fn=lambda client: client.restart_measurement(),
@@ -34,6 +39,12 @@ BUTTONS: tuple[RadiaScanButtonDescription, ...] = (
         translation_key="sync_time",
         entity_category=EntityCategory.CONFIG,
         press_fn=lambda client: client.set_time(dt_util.now()),
+    ),
+    RadiaScanButtonDescription(
+        key="erase_event_log",
+        translation_key="erase_event_log",
+        entity_category=EntityCategory.CONFIG,
+        press_fn=lambda client: client.erase_event_log(),
     ),
 )
 

@@ -37,6 +37,7 @@ UPDATE_INTERVAL = timedelta(seconds=1)
 FAST_DOSE_RATE_WINDOW_SECONDS = 60
 
 # Values of the "State" sensor.
+STATE_OFF = "off"
 STATE_MEASURING = "measuring"
 STATE_NORMAL = "normal"
 STATE_ALARM_1 = "alarm_1"

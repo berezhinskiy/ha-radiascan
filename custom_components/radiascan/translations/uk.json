@@ -62,6 +62,7 @@
       "state": {
         "name": "Стан",
         "state": {
+          "off": "Вимкнено",
           "measuring": "Набір статистики",
           "normal": "Норма",
           "alarm_1": "Тривога, рівень 1",
@@ -164,11 +165,17 @@
       }
     },
     "button": {
+      "power_on": {
+        "name": "Увімкнути"
+      },
       "restart_measurement": {
         "name": "Перезапустити вимір"
       },
       "sync_time": {
         "name": "Виставити годинник"
+      },
+      "erase_event_log": {
+        "name": "Стерти журнал"
       }
     }
   }

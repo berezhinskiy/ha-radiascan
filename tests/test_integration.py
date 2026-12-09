@@ -81,6 +81,13 @@ class FakeClient:
     def restart_measurement(self) -> None:
         self.commands.append(("restart",))
 
+    def power_on(self) -> None:
+        self.commands.append(("power_on",))
+        self.status |= 0x100
+
+    def erase_event_log(self) -> None:
+        self.commands.append(("erase_event_log",))
+
 
 @pytest.fixture
 async def fake_client(hass):
@@ -131,6 +138,35 @@ async def test_commands(hass, fake_client):
         ("set_mode", Mode.SEARCH),
         ("restart",),
     ]
+
+
+async def test_switched_off_device_is_shown_as_off_and_can_be_switched_on(hass, fake_client):
+    coordinator = hass.config_entries.async_entries("radiascan")[0].runtime_data
+    fake_client.status = 0x110006  # plugged in, switched off
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+
+    assert hass.states.get("sensor.radiascan_701a_state").state == "off"
+    assert hass.states.get("binary_sensor.radiascan_701a_measuring").state == "off"
+    assert hass.states.get("sensor.radiascan_701a_dose_rate").state == "unknown"
+
+    await hass.services.async_call(
+        "button", "press", {"entity_id": "button.radiascan_701a_switch_on"}, blocking=True
+    )
+
+    assert fake_client.commands[-1] == ("power_on",)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.radiascan_701a_state").state != "off"
+
+
+async def test_event_log_is_shown_and_can_be_erased(hass, fake_client):
+    assert hass.states.get("sensor.radiascan_701a_event_log_usage").state == "100.0"
+
+    await hass.services.async_call(
+        "button", "press", {"entity_id": "button.radiascan_701a_erase_event_log"}, blocking=True
+    )
+
+    assert fake_client.commands[-1] == ("erase_event_log",)
 
 
 async def test_settings_are_changed_in_place(hass, fake_client):

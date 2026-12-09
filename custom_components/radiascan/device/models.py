@@ -14,6 +14,7 @@ from .const import (
     SETTINGS_SIZE,
     STATUS_MODE_MASK,
     STATUS_MODE_SHIFT,
+    STATUS_POWERED,
     STATUS_RESULT_MASK,
     STATUS_RESULT_SHIFT,
     STATUS_RUNNING,
@@ -46,8 +47,17 @@ class Status:
         return (self.raw >> STATUS_SUB_MODE_SHIFT) & STATUS_SUB_MODE_MASK
 
     @property
+    def powered(self) -> bool:
+        """False for a device that is plugged in but switched off.
+
+        Such a device still answers every request, with the measurement
+        fields of the status left as they were.
+        """
+        return bool(self.raw & STATUS_POWERED)
+
+    @property
     def measuring(self) -> bool:
-        return bool(self.raw & STATUS_RUNNING)
+        return self.powered and bool(self.raw & STATUS_RUNNING)
 
     @property
     def result_state(self) -> ResultState | None:
@@ -58,7 +68,7 @@ class Status:
     @property
     def result_ready(self) -> bool:
         """True once the device has gathered enough pulses to show a value."""
-        return self.result_state not in (None, ResultState.NO_DATA)
+        return self.powered and self.result_state not in (None, ResultState.NO_DATA)
 
     @property
     def screen_on(self) -> bool:

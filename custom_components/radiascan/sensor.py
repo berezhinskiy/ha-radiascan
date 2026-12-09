@@ -29,6 +29,7 @@ from .const import (
     STATE_ALARM_1,
     STATE_ALARM_2,
     STATE_MEASURING,
+    STATE_OFF,
     STATE_NORMAL,
     UNIT_COUNTS_PER_MINUTE,
     UNIT_MICROSIEVERT,
@@ -117,8 +118,12 @@ SENSORS: tuple[RadiaScanSensorDescription, ...] = (
         key="state",
         translation_key="state",
         device_class=SensorDeviceClass.ENUM,
-        options=list(_STATE_BY_RESULT_STATE.values()),
-        value_fn=lambda data: _STATE_BY_RESULT_STATE.get(data.status.result_state),
+        options=[STATE_OFF, *_STATE_BY_RESULT_STATE.values()],
+        value_fn=lambda data: (
+            _STATE_BY_RESULT_STATE.get(data.status.result_state)
+            if data.status.powered
+            else STATE_OFF
+        ),
     ),
     RadiaScanSensorDescription(
         key="count_rate",
@@ -155,7 +160,6 @@ SENSORS: tuple[RadiaScanSensorDescription, ...] = (
         native_unit_of_measurement=PERCENTAGE,
         entity_category=EntityCategory.DIAGNOSTIC,
         suggested_display_precision=0,
-        entity_registry_enabled_default=False,
         value_fn=lambda data: data.event_log_usage_percent,
     ),
 )

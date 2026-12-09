@@ -22,17 +22,20 @@ captures of the vendor's Windows software; see [Protocol](#protocol).
 | Dose | µSv | Accumulated dose |
 | Dose today, Dose this month | µSv | Dose since the start of the current day or month |
 | Dose this year | mSv | Dose since the start of the current year |
-| State | measuring / normal / alarm 1 / alarm 2 | What the device itself reports. "Measuring" means it is still collecting pulses and has no result yet (about a minute at background level, also after every restart) |
+| State | switched off / measuring / normal / alarm 1 / alarm 2 | What the device itself reports. "Switched off" is a device that is plugged in but not switched on: it still answers over USB. "Measuring" means it is still collecting pulses and has no result yet (about a minute at background level, also after every restart) |
 | Alarm level 1, Alarm level 2 | on / off | Binary sensors for the device's own two alarms, the ones behind its LED and sound. Level 1 stays on while level 2 is active |
 
 Disabled by default: Pulses (the raw Geiger tube pulse counter), Count rate (CPM) and the diagnostic sensors (dose
-error, measurement duration, event log usage).
+error, measurement duration). Event log usage is a diagnostic sensor that is
+enabled.
 
 **Controls**
 
 - Mode: gamma, search, detection, beta, alpha
 - Screen switch
+- Switch on button, for a device that is plugged in but switched off
 - Restart measurement button
+- Erase event log button (the records are lost; see "Good to know")
 - What the screen shows in gamma mode: dose rate or dose
 
 **Device settings**
@@ -101,11 +104,16 @@ number is printed on the device and cannot be read over USB.
 - **Beta and alpha modes need a person at the device** (two measurements,
   with and without the filter). For unattended monitoring use gamma.
 - **Running 24/7?** Turn the screen off; the OLED wears out.
-- **Measurements that stop.** A device can keep counting and answering yet
-  send no new measurements (seen once, cause unknown). After a minute of
+- **Measurements that stop: a full event log.** The measurements the
+  integration reads are the records of the device's own event log (60 pages,
+  about three and a half hours at a 5 second interval). A device set to
+  erase the log by hand stops writing records when the log is full: it keeps
+  counting and answering, but sends no new measurements. After a minute of
   that the measurement sensors become *unknown* instead of showing the last
-  value, and a warning is logged. Switching the device off and on brought
-  them back.
+  value, and a warning is logged. Press **Erase event log**, and to keep it
+  from happening again set the device to erase old pages on its own: on the
+  device, *Log → Options → Erasing → Auto*. The *Event log usage* sensor shows
+  how full the log is.
 - **Units.** The device works in roentgen internally whatever its screen
   shows. The integration always converts to sievert (100 µR = 1 µSv).
 - **Sensitivity.** Pulses are converted with a factor of about 104.9 pulses
@@ -140,7 +148,7 @@ The script only reads.
 
 ## Not supported
 
-Calibration data, the device's own event log, the live screen image, firmware
+Calibration data, reading back the device's own event log, the live screen image, firmware
 update, schedules, and the settings of the beta, alpha, detection and search
 modes.
 

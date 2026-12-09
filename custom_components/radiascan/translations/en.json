@@ -62,6 +62,7 @@
       "state": {
         "name": "State",
         "state": {
+          "off": "Switched off",
           "measuring": "Measuring",
           "normal": "Normal",
           "alarm_1": "Alarm level 1",
@@ -164,11 +165,17 @@
       }
     },
     "button": {
+      "power_on": {
+        "name": "Switch on"
+      },
       "restart_measurement": {
         "name": "Restart measurement"
       },
       "sync_time": {
         "name": "Set clock"
+      },
+      "erase_event_log": {
+        "name": "Erase event log"
       }
     }
   }

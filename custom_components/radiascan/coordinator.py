@@ -35,10 +35,11 @@ from .device import (
 
 _LOGGER = logging.getLogger(__name__)
 
-# A device with a result ready sends a frame every recording interval. Seen
-# once on a real device: it kept counting and answering, but sent no more
-# frames until it was switched off and on. After this long without a frame
-# the last one is no longer shown as current.
+# A device with a result ready sends a frame every recording interval, until
+# its event log is full: frames are the records of that log, and a device set
+# to erase the log by hand stops writing them. It keeps counting and
+# answering all the while. After this long without a frame the last one is no
+# longer shown as current.
 _MIN_FRAME_TIMEOUT_SECONDS = 60.0
 _FRAME_TIMEOUT_INTERVALS = 3
 
@@ -164,8 +165,9 @@ class RadiaScanCoordinator(DataUpdateCoordinator[RadiaScanData]):
         self._forget_measurements()
         if not self._frames_stalled:
             _LOGGER.warning(
-                "The device has a result ready but sent no measurement for %d seconds;"
-                " switching it off and on has helped before",
+                "The device has a result ready but sent no measurement for %d seconds."
+                " Its event log is probably full: erase it, and set the log to be"
+                " erased automatically in the device menu",
                 timeout,
             )
             self._frames_stalled = True

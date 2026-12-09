@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import struct
+import time
 
 import usb.core
 import usb.util
@@ -12,6 +13,8 @@ from .const import (
     ENDPOINT_IN,
     ENDPOINT_OUT,
     HELLO_PAYLOAD,
+    KEY_NONE,
+    KEY_POWER,
     MEASUREMENT_FRAME_SIZE,
     REPLY_OK,
     SEQUENCE_COUNT,
@@ -29,6 +32,9 @@ from .models import DeviceInfo, Measurement, Settings, Status
 _FILETIME_EPOCH = dt.datetime(1601, 1, 1, tzinfo=dt.UTC)
 _FILETIME_TICKS_PER_SECOND = 10_000_000
 _READ_CHUNK = 4096
+_ALL_LOG_PAGES = 0xFFFFFFFF
+# The device switches on after its Power key has been held for about two seconds.
+_POWER_KEY_HOLD_SECONDS = 4.0
 
 
 class RadiaScanError(Exception):
@@ -158,8 +164,10 @@ class RadiaScanClient:
     def read_measurements(self) -> list[Measurement]:
         """Return the frames gathered since the previous call, oldest first.
 
-        The device queues frames while nobody collects them, so the first
-        call after a pause can return many.
+        Frames are the records of the device's own event log, so the first
+        call after a pause can return many, and a device whose log is full
+        returns none until the log is erased (unless it erases old pages
+        on its own; see "Erasing" in the log options on the device).
         """
         reply = self._request(Command.POLL_MEASUREMENTS, struct.pack("<I", 1))
         frames = reply[4:]
@@ -208,6 +216,27 @@ class RadiaScanClient:
 
     def set_screen(self, on: bool) -> None:
         self.write_register(Register.SCREEN_SLEEP, int(not on))
+
+    def power_on(self) -> None:
+        """Switch on a device that is plugged in but switched off.
+
+        Holds the Power key the way a finger would, until the device reports
+        that it is on. Does nothing to a device that is on already, because
+        the same key would switch it off.
+        """
+        if self.read_status().powered:
+            return
+        self._request(Command.PRESS_KEY, struct.pack("<I", KEY_POWER))
+        try:
+            give_up_at = time.monotonic() + _POWER_KEY_HOLD_SECONDS
+            while not self.read_status().powered and time.monotonic() < give_up_at:
+                time.sleep(0.1)
+        finally:
+            self._request(Command.PRESS_KEY, struct.pack("<I", KEY_NONE))
+
+    def erase_event_log(self) -> None:
+        """Erase every page of the event log. The records are lost."""
+        self._request(Command.ERASE_EVENT_LOG, struct.pack("<I", _ALL_LOG_PAGES))
 
     def write_settings(self, settings: Settings) -> None:
         self._request(Command.WRITE_SETTINGS, settings.to_bytes())

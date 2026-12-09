@@ -39,15 +39,22 @@ class Command(Enum):
     POLL_MEASUREMENTS = (0x00, 0x0A)
     IDENTITY = (0x01, 0x01)
     WRITE_SETTINGS = (0x02, 0x09)
+    PRESS_KEY = (0x02, 0x0A)
     READ_SETTINGS = (0x03, 0x09)
     SET_TIME = (0x03, 0x0A)
     READ_STATUS = (0x05, 0x00)
     HELLO = (0x07, 0x00)
+    ERASE_EVENT_LOG = (0x07, 0x0A)
     VERSIONS = (0x0A, 0x00)
     HARDWARE_ID = (0x0B, 0x00)
     READ_REGISTER = (0x24, 0x08)
     WRITE_REGISTER = (0x25, 0x08)
 
+
+# Keys of the device, as sent with ``Command.PRESS_KEY``. A key stays pressed
+# until ``KEY_NONE`` is sent.
+KEY_NONE = 0
+KEY_POWER = 1
 
 # --- Registers -------------------------------------------------------------
 
@@ -96,6 +103,7 @@ class ResultState(IntEnum):
 
 # Bits of the status register.
 STATUS_RUNNING = 1 << 2
+STATUS_POWERED = 1 << 8
 STATUS_MODE_SHIFT = 9
 STATUS_MODE_MASK = 0b111
 STATUS_SUB_MODE_SHIFT = 12
