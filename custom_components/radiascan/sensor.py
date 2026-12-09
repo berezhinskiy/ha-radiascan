@@ -63,6 +63,13 @@ class RadiaScanSensorDescription(SensorEntityDescription):
 # Enough for one device dose step (0.01 µSv) expressed in mSv.
 _PERIOD_DOSE_DECIMALS = 6
 
+# After a restart the device does not report its saved running dose at once:
+# it starts a few tenths of a microsievert lower and climbs back in steps of
+# 0.01 µSv every few seconds. Such a dip is not new dose. Only a running dose
+# that fell below this fraction of what was already counted is taken for a
+# counter cleared on the device.
+_CLEARED_DOSE_FRACTION = 0.5
+
 SENSORS: tuple[RadiaScanSensorDescription, ...] = (
     RadiaScanSensorDescription(
         key="dose_rate",
@@ -318,8 +325,13 @@ class RadiaScanPeriodDoseSensor(RadiaScanEntity, RestoreEntity, SensorEntity):
         if measurement is None:
             return
         device_microsievert = measurement.dose_microsievert
-        # A running dose that went down means the device counter started
-        # over; there is no increment to add, only a new point to count from.
-        if dose.device_microsievert is not None and device_microsievert > dose.device_microsievert:
-            dose.microsievert += device_microsievert - dose.device_microsievert
-        dose.device_microsievert = device_microsievert
+        counted_up_to = dose.device_microsievert
+        if counted_up_to is None or device_microsievert < counted_up_to * _CLEARED_DOSE_FRACTION:
+            # The first reading, or the running dose was cleared on the
+            # device: nothing to add, only a new point to count from.
+            dose.device_microsievert = device_microsievert
+        elif device_microsievert > counted_up_to:
+            dose.microsievert += device_microsievert - counted_up_to
+            dose.device_microsievert = device_microsievert
+        # Otherwise the device is catching up after a restart, see
+        # _CLEARED_DOSE_FRACTION: that dose is already counted.

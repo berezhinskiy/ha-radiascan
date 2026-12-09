@@ -215,6 +215,24 @@ async def test_dose_per_period(hass, fake_client, freezer):
     assert await dose_after(30) == pytest.approx((0.45, 0.95, 0.00095))
 
 
+async def test_dose_per_period_ignores_the_device_catching_up(hass, fake_client):
+    coordinator = hass.config_entries.async_entries("radiascan")[0].runtime_data
+
+    async def dose_today_after(microroentgen: int) -> float:
+        fake_client.dose_microroentgen = microroentgen
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        return float(hass.states.get("sensor.radiascan_701a_dose_today").state)
+
+    before_restart = await dose_today_after(317)
+
+    # A restarted device starts below its saved dose and climbs back to it.
+    for microroentgen in range(283, 318):
+        assert await dose_today_after(microroentgen) == pytest.approx(before_restart)
+
+    assert await dose_today_after(318) == pytest.approx(before_restart + 0.01)
+
+
 async def test_dose_per_period_survives_a_restart(hass, fake_client):
     entry = hass.config_entries.async_entries("radiascan")[0]
 
