@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -33,6 +34,13 @@ from .device import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+# A device with a result ready sends a frame every recording interval. Seen
+# once on a real device: it kept counting and answering, but sent no more
+# frames until it was switched off and on. After this long without a frame
+# the last one is no longer shown as current.
+_MIN_FRAME_TIMEOUT_SECONDS = 60.0
+_FRAME_TIMEOUT_INTERVALS = 3
 
 type RadiaScanConfigEntry = ConfigEntry[RadiaScanCoordinator]
 
@@ -64,6 +72,9 @@ class RadiaScanCoordinator(DataUpdateCoordinator[RadiaScanData]):
         self._usb_lock = asyncio.Lock()
         self._pulse_rate = PulseRateWindow(FAST_DOSE_RATE_WINDOW_SECONDS)
         self._last_measurement: Measurement | None = None
+        # When the last frame arrived, or since when one is awaited.
+        self._frame_awaited_since: float | None = None
+        self._frames_stalled = False
 
     # --- connection --------------------------------------------------------
 
@@ -78,6 +89,7 @@ class RadiaScanCoordinator(DataUpdateCoordinator[RadiaScanData]):
             client.close()
             raise
         self._client = client
+        self._frame_awaited_since = None  # a new connection waits afresh
 
     def _disconnect(self) -> None:
         if self._client is not None:
@@ -111,7 +123,8 @@ class RadiaScanCoordinator(DataUpdateCoordinator[RadiaScanData]):
 
         status = client.read_status()
         settings = client.read_settings()
-        for measurement in client.read_measurements():
+        measurements = client.read_measurements()
+        for measurement in measurements:
             self._pulse_rate.add(measurement)
             self._last_measurement = measurement
 
@@ -119,6 +132,9 @@ class RadiaScanCoordinator(DataUpdateCoordinator[RadiaScanData]):
         # result. Anything else makes the last frame stale.
         if status.mode is not Mode.GAMMA or not status.result_ready:
             self._forget_measurements()
+            self._frame_awaited_since = None
+        else:
+            self._watch_for_stalled_frames(bool(measurements), settings)
 
         return RadiaScanData(
             status=status,
@@ -128,6 +144,31 @@ class RadiaScanCoordinator(DataUpdateCoordinator[RadiaScanData]):
             counts_per_minute=self._pulse_rate.counts_per_minute,
             event_log_usage_percent=client.read_event_log_usage_percent(),
         )
+
+    def _watch_for_stalled_frames(self, got_frames: bool, settings: Settings) -> None:
+        """Stop showing the last frame when the device sends no new ones."""
+        now = time.monotonic()
+        if got_frames or self._frame_awaited_since is None:
+            if got_frames and self._frames_stalled:
+                _LOGGER.info("The device sends measurements again")
+                self._frames_stalled = False
+            self._frame_awaited_since = now
+            return
+
+        timeout = max(
+            _MIN_FRAME_TIMEOUT_SECONDS,
+            _FRAME_TIMEOUT_INTERVALS * settings.gamma_recording_interval_seconds,
+        )
+        if now - self._frame_awaited_since <= timeout:
+            return
+        self._forget_measurements()
+        if not self._frames_stalled:
+            _LOGGER.warning(
+                "The device has a result ready but sent no measurement for %d seconds;"
+                " switching it off and on has helped before",
+                timeout,
+            )
+            self._frames_stalled = True
 
     def _forget_measurements(self) -> None:
         self._pulse_rate.clear()

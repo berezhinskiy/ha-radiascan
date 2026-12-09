@@ -32,6 +32,7 @@ class FakeClient:
         self.device_seconds = 5000.0
         self.dose_microroentgen = 125
         self.commands: list[tuple] = []
+        self.sends_frames = True
 
     def close(self) -> None:
         pass
@@ -46,6 +47,8 @@ class FakeClient:
         return Settings(bytes(self.settings))
 
     def read_measurements(self) -> list[Measurement]:
+        if not self.sends_frames:
+            return []
         self.total_pulses += 2
         self.device_seconds += 5
         return [
@@ -188,6 +191,31 @@ async def test_no_dose_rate_while_measuring(hass, fake_client):
     await hass.async_block_till_done()
 
     assert hass.states.get("sensor.radiascan_701a_dose_rate").state == "unknown"
+
+
+async def test_no_dose_rate_when_the_device_stops_sending_measurements(hass, fake_client, caplog):
+    coordinator = hass.config_entries.async_entries("radiascan")[0].runtime_data
+    now = 1000.0
+
+    async def dose_rate_after(seconds: float) -> str:
+        nonlocal now
+        now += seconds
+        with patch("custom_components.radiascan.coordinator.time.monotonic", return_value=now):
+            await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        return hass.states.get("sensor.radiascan_701a_dose_rate").state
+
+    assert await dose_rate_after(1) != "unknown"
+
+    # The device still answers and reports a result, but sends no frames.
+    fake_client.sends_frames = False
+    assert await dose_rate_after(59) != "unknown"
+    assert await dose_rate_after(2) == "unknown"
+    assert "sent no measurement" in caplog.text
+    assert hass.states.get("sensor.radiascan_701a_dose").state == "unknown"
+
+    fake_client.sends_frames = True
+    assert await dose_rate_after(1) != "unknown"
 
 
 async def test_dose_per_period(hass, fake_client, freezer):

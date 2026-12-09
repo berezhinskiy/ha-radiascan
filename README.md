@@ -101,6 +101,11 @@ number is printed on the device and cannot be read over USB.
 - **Beta and alpha modes need a person at the device** (two measurements,
   with and without the filter). For unattended monitoring use gamma.
 - **Running 24/7?** Turn the screen off; the OLED wears out.
+- **Measurements that stop.** A device can keep counting and answering yet
+  send no new measurements (seen once, cause unknown). After a minute of
+  that the measurement sensors become *unknown* instead of showing the last
+  value, and a warning is logged. Switching the device off and on brought
+  them back.
 - **Units.** The device works in roentgen internally whatever its screen
   shows. The integration always converts to sievert (100 µR = 1 µSv).
 - **Sensitivity.** Pulses are converted with a factor of about 104.9 pulses
