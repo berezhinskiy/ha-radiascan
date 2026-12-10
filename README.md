@@ -7,10 +7,22 @@ Windows machine, no cloud.
 The USB protocol is not documented by the vendor. It was worked out from USB
 captures of the vendor's Windows software; see [Protocol](#protocol).
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/berezhinskiy/ha-radiascan/main/assets/screen.png" width="480" alt="The device screen as the integration shows it in Home Assistant">
+</p>
+
 > **Status: early.** Reading is verified on one device with firmware 4.20.
 > Treat the control entities as experimental and please report what you see.
 
 ## What you get
+
+<table>
+  <tr valign="top">
+    <td><img src="https://raw.githubusercontent.com/berezhinskiy/ha-radiascan/main/assets/sensors.png" width="270" alt="Sensors of the device in Home Assistant"></td>
+    <td><img src="https://raw.githubusercontent.com/berezhinskiy/ha-radiascan/main/assets/controls.png" width="270" alt="Controls of the device in Home Assistant"></td>
+    <td><img src="https://raw.githubusercontent.com/berezhinskiy/ha-radiascan/main/assets/configuration.png" width="270" alt="Settings of the device in Home Assistant"></td>
+  </tr>
+</table>
 
 **Measurements**
 
