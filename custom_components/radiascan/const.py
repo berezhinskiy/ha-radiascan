@@ -14,12 +14,17 @@ CONF_SERIAL_NUMBER = "serial_number"
 # Config entry options.
 CONF_DOSE_RATE_UNIT = "dose_rate_unit"
 CONF_SYNC_TIME = "sync_time"
+CONF_SCREEN_REFRESH_SECONDS = "screen_refresh_seconds"
 
 UNIT_MICROSIEVERT_PER_HOUR = "μSv/h"
 UNIT_NANOSIEVERT_PER_HOUR = "nSv/h"
 DOSE_RATE_UNITS = [UNIT_MICROSIEVERT_PER_HOUR, UNIT_NANOSIEVERT_PER_HOUR]
 DEFAULT_DOSE_RATE_UNIT = UNIT_MICROSIEVERT_PER_HOUR
 DEFAULT_SYNC_TIME = True
+# How often the copy of the device screen is read. The screen has a clock, so
+# every reading is a new picture and a new state of the image entity.
+DEFAULT_SCREEN_REFRESH_SECONDS = 1
+MAX_SCREEN_REFRESH_SECONDS = 3600
 
 UNIT_MICROSIEVERT = "μSv"
 UNIT_MILLISIEVERT = "mSv"

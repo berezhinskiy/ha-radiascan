@@ -16,7 +16,9 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_SCREEN_REFRESH_SECONDS,
     CONF_SYNC_TIME,
+    DEFAULT_SCREEN_REFRESH_SECONDS,
     DEFAULT_SYNC_TIME,
     DOMAIN,
     FAST_DOSE_RATE_WINDOW_SECONDS,
@@ -29,6 +31,7 @@ from .device import (
     PulseRateWindow,
     RadiaScanClient,
     RadiaScanError,
+    ScreenImage,
     Settings,
     Status,
 )
@@ -56,6 +59,7 @@ class RadiaScanData:
     fast_dose_rate: float | None
     counts_per_minute: float | None
     event_log_usage_percent: float
+    screen: ScreenImage | None
 
 
 class RadiaScanCoordinator(DataUpdateCoordinator[RadiaScanData]):
@@ -76,6 +80,14 @@ class RadiaScanCoordinator(DataUpdateCoordinator[RadiaScanData]):
         # When the last frame arrived, or since when one is awaited.
         self._frame_awaited_since: float | None = None
         self._frames_stalled = False
+        # Set by the screen image entity: the picture takes several requests,
+        # so it is read only while somebody shows it.
+        self.screen_wanted = False
+        self._screen_refresh_seconds: float = entry.options.get(
+            CONF_SCREEN_REFRESH_SECONDS, DEFAULT_SCREEN_REFRESH_SECONDS
+        )
+        self._screen: ScreenImage | None = None
+        self._screen_read_at: float | None = None
 
     # --- connection --------------------------------------------------------
 
@@ -91,6 +103,7 @@ class RadiaScanCoordinator(DataUpdateCoordinator[RadiaScanData]):
             raise
         self._client = client
         self._frame_awaited_since = None  # a new connection waits afresh
+        self._screen_read_at = None
 
     def _disconnect(self) -> None:
         if self._client is not None:
@@ -144,7 +157,21 @@ class RadiaScanCoordinator(DataUpdateCoordinator[RadiaScanData]):
             fast_dose_rate=self._pulse_rate.dose_rate_microsievert_per_hour,
             counts_per_minute=self._pulse_rate.counts_per_minute,
             event_log_usage_percent=client.read_event_log_usage_percent(),
+            screen=self._read_screen_when_due(client),
         )
+
+    def _read_screen_when_due(self, client: RadiaScanClient) -> ScreenImage | None:
+        """Return the screen picture, read anew once it is old enough."""
+        if not self.screen_wanted:
+            return None
+        now = time.monotonic()
+        # Polls are not exactly a second apart, so a reading that is due
+        # within half a poll is taken now instead of a whole poll late.
+        due_after = self._screen_refresh_seconds - UPDATE_INTERVAL.total_seconds() / 2
+        if self._screen_read_at is None or now - self._screen_read_at >= due_after:
+            self._screen = client.read_screen()
+            self._screen_read_at = now
+        return self._screen
 
     def _watch_for_stalled_frames(self, got_frames: bool, settings: Settings) -> None:
         """Stop showing the last frame when the device sends no new ones."""

@@ -7,16 +7,25 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import callback
-from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig
+from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    SelectSelector,
+    SelectSelectorConfig,
+)
 
 from .const import (
     CONF_DOSE_RATE_UNIT,
+    CONF_SCREEN_REFRESH_SECONDS,
     CONF_SERIAL_NUMBER,
     CONF_SYNC_TIME,
     DEFAULT_DOSE_RATE_UNIT,
+    DEFAULT_SCREEN_REFRESH_SECONDS,
     DEFAULT_SYNC_TIME,
     DOMAIN,
     DOSE_RATE_UNITS,
+    MAX_SCREEN_REFRESH_SECONDS,
     MODEL,
 )
 from .coordinator import RadiaScanConfigEntry
@@ -79,6 +88,20 @@ class RadiaScanOptionsFlow(OptionsFlow):
                 vol.Required(
                     CONF_SYNC_TIME, default=options.get(CONF_SYNC_TIME, DEFAULT_SYNC_TIME)
                 ): bool,
+                vol.Required(
+                    CONF_SCREEN_REFRESH_SECONDS,
+                    default=options.get(
+                        CONF_SCREEN_REFRESH_SECONDS, DEFAULT_SCREEN_REFRESH_SECONDS
+                    ),
+                ): NumberSelector(
+                    NumberSelectorConfig(
+                        min=1,
+                        max=MAX_SCREEN_REFRESH_SECONDS,
+                        step=1,
+                        unit_of_measurement="s",
+                        mode=NumberSelectorMode.BOX,
+                    )
+                ),
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema)

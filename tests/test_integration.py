@@ -1,18 +1,22 @@
 """Sets the integration up in Home Assistant against a fake dosimeter."""
 
+import time
 from unittest.mock import patch
 
 import pytest
 
 pytest.importorskip("pytest_homeassistant_custom_component")
 
+from homeassistant.components.image import async_get_image
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.radiascan.const import DOMAIN
+from custom_components.radiascan.const import CONF_SCREEN_REFRESH_SECONDS, DOMAIN
 from custom_components.radiascan.device import (
     DeviceInfo,
     Measurement,
     Mode,
+    ScreenImage,
     Settings,
     Status,
 )
@@ -33,6 +37,7 @@ class FakeClient:
         self.dose_microroentgen = 125
         self.commands: list[tuple] = []
         self.sends_frames = True
+        self.screen_colour = 0x001F  # all blue
 
     def close(self) -> None:
         pass
@@ -81,9 +86,8 @@ class FakeClient:
     def restart_measurement(self) -> None:
         self.commands.append(("restart",))
 
-    def power_on(self) -> None:
-        self.commands.append(("power_on",))
-        self.status |= 0x100
+    def read_screen(self) -> ScreenImage:
+        return ScreenImage((self.screen_colour,) * (160 * 128))
 
     def erase_event_log(self) -> None:
         self.commands.append(("erase_event_log",))
@@ -140,7 +144,7 @@ async def test_commands(hass, fake_client):
     ]
 
 
-async def test_switched_off_device_is_shown_as_off_and_can_be_switched_on(hass, fake_client):
+async def test_switched_off_device_is_shown_as_off(hass, fake_client):
     coordinator = hass.config_entries.async_entries("radiascan")[0].runtime_data
     fake_client.status = 0x110006  # plugged in, switched off
     await coordinator.async_refresh()
@@ -150,13 +154,67 @@ async def test_switched_off_device_is_shown_as_off_and_can_be_switched_on(hass, 
     assert hass.states.get("binary_sensor.radiascan_701a_measuring").state == "off"
     assert hass.states.get("sensor.radiascan_701a_dose_rate").state == "unknown"
 
-    await hass.services.async_call(
-        "button", "press", {"entity_id": "button.radiascan_701a_switch_on"}, blocking=True
-    )
 
-    assert fake_client.commands[-1] == ("power_on",)
+async def _screen_state_after(hass, seconds_since_setup: float) -> str:
+    """Poll the device at the given time and return the state of the screen image."""
+    coordinator = hass.config_entries.async_entries("radiascan")[0].runtime_data
+    later = time.monotonic() + seconds_since_setup
+    with patch("custom_components.radiascan.coordinator.time.monotonic", return_value=later):
+        await coordinator.async_refresh()
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.radiascan_701a_state").state != "off"
+    return hass.states.get("image.radiascan_701a_screen").state
+
+
+async def test_screen_image_follows_the_device_screen(hass, fake_client):
+    first_shown = await _screen_state_after(hass, 1)
+    image = await async_get_image(hass, "image.radiascan_701a_screen")
+    assert image.content_type == "image/png"
+    assert image.content.startswith(b"\x89PNG")
+
+    # An unchanged screen is not announced as a new picture.
+    assert await _screen_state_after(hass, 2) == first_shown
+
+    fake_client.screen_colour = 0xF800  # all red
+    assert await _screen_state_after(hass, 3) != first_shown
+    assert (await async_get_image(hass, "image.radiascan_701a_screen")).content != image.content
+
+
+async def test_screen_is_read_as_often_as_the_options_say(hass):
+    client = FakeClient()
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=HARDWARE_ID,
+        data={},
+        options={CONF_SCREEN_REFRESH_SECONDS: 30},
+    )
+    entry.add_to_hass(hass)
+    with patch("custom_components.radiascan.coordinator.RadiaScanClient.open", return_value=client):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        first_shown = await _screen_state_after(hass, 1)
+
+        client.screen_colour = 0xF800
+        assert await _screen_state_after(hass, 20) == first_shown
+        assert await _screen_state_after(hass, 31) != first_shown
+
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_retired_switch_on_button_is_removed(hass):
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=HARDWARE_ID, data={})
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    registry.async_get_or_create(
+        "button", DOMAIN, f"{HARDWARE_ID}_power_on", config_entry=entry, suggested_object_id="old"
+    )
+    with patch(
+        "custom_components.radiascan.coordinator.RadiaScanClient.open", return_value=FakeClient()
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+        assert registry.async_get_entity_id("button", DOMAIN, f"{HARDWARE_ID}_power_on") is None
+        assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_event_log_is_shown_and_can_be_erased(hass, fake_client):

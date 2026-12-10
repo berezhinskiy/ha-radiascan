@@ -25,10 +25,12 @@
       "init": {
         "data": {
           "dose_rate_unit": "Dose rate unit",
-          "sync_time": "Set the device clock on connect"
+          "sync_time": "Set the device clock on connect",
+          "screen_refresh_seconds": "Screen image refresh interval"
         },
         "data_description": {
-          "dose_rate_unit": "Changing the unit starts new long-term statistics for the dose rate sensors."
+          "dose_rate_unit": "Changing the unit starts new long-term statistics for the dose rate sensors.",
+          "screen_refresh_seconds": "How often the copy of the device screen is read. The screen has a clock, so every reading is a new picture and a new state of the Screen image entity. Raise the interval, or exclude the entity from the recorder, to keep those states out of the database."
         }
       }
     }
@@ -165,9 +167,6 @@
       }
     },
     "button": {
-      "power_on": {
-        "name": "Switch on"
-      },
       "restart_measurement": {
         "name": "Restart measurement"
       },
@@ -176,6 +175,11 @@
       },
       "erase_event_log": {
         "name": "Erase event log"
+      }
+    },
+    "image": {
+      "screen": {
+        "name": "Screen"
       }
     }
   }

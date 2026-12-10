@@ -29,11 +29,32 @@ Disabled by default: Pulses (the raw Geiger tube pulse counter), Count rate (CPM
 error, measurement duration). Event log usage is a diagnostic sensor that is
 enabled.
 
+**Screen**
+
+An image entity with a copy of the device screen (160 × 128 pixels). The
+device keeps drawing while its screen is dark, so the copy stays current with
+the screen switched off. Put it on a dashboard with a picture entity card.
+
+The screen is read every second by default. It has a clock, so every reading
+is a new picture, and Home Assistant records a new state of the entity each
+time: the time of the reading, not the picture itself. To keep that noise out
+of the database, do one of the two:
+
+- exclude the entity from the recorder:
+
+  ```yaml
+  recorder:
+    exclude:
+      entities:
+        - image.radiascan_701a_screen
+  ```
+
+- or raise *Screen image refresh interval* in the integration options.
+
 **Controls**
 
 - Mode: gamma, search, detection, beta, alpha
 - Screen switch
-- Switch on button, for a device that is plugged in but switched off
 - Restart measurement button
 - Erase event log button (the records are lost; see "Good to know")
 - What the screen shows in gamma mode: dose rate or dose
@@ -45,7 +66,9 @@ enabled.
 - LEDs, LED brightness, screen timeout
 - Disabled by default: screen contrast, recording interval
 
-The dose rate unit can be switched to nSv/h in the integration options.
+The dose rate unit can be switched to nSv/h in the integration options. The
+same place has the refresh interval of the screen image and whether the
+device clock is set on connect.
 
 ## Requirements
 
@@ -148,7 +171,7 @@ The script only reads.
 
 ## Not supported
 
-Calibration data, reading back the device's own event log, the live screen image, firmware
+Calibration data, reading back the device's own event log, firmware
 update, schedules, and the settings of the beta, alpha, detection and search
 modes.
 

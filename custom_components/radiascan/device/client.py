@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import datetime as dt
 import struct
-import time
 
 import usb.core
 import usb.util
@@ -13,8 +12,6 @@ from .const import (
     ENDPOINT_IN,
     ENDPOINT_OUT,
     HELLO_PAYLOAD,
-    KEY_NONE,
-    KEY_POWER,
     MEASUREMENT_FRAME_SIZE,
     REPLY_OK,
     SEQUENCE_COUNT,
@@ -28,13 +25,14 @@ from .const import (
     Register,
 )
 from .models import DeviceInfo, Measurement, Settings, Status
+from .screen import ScreenImage
 
 _FILETIME_EPOCH = dt.datetime(1601, 1, 1, tzinfo=dt.UTC)
 _FILETIME_TICKS_PER_SECOND = 10_000_000
 _READ_CHUNK = 4096
 _ALL_LOG_PAGES = 0xFFFFFFFF
-# The device switches on after its Power key has been held for about two seconds.
-_POWER_KEY_HOLD_SECONDS = 4.0
+# A whole screen picture takes four or five replies; this many means a fault.
+_MAX_SCREEN_REPLIES = 64
 
 
 class RadiaScanError(Exception):
@@ -194,6 +192,24 @@ class RadiaScanClient:
             model=_parse_model(self._request(Command.IDENTITY)),
         )
 
+    def read_screen(self) -> ScreenImage:
+        """Return what the screen shows. Works while the screen is dark too."""
+        stream = b""
+        start = True
+        for _ in range(_MAX_SCREEN_REPLIES):
+            reply = self._request(Command.READ_SCREEN, struct.pack("<I", int(start)))
+            (more_follows,) = struct.unpack_from("<I", reply)
+            stream += reply[4:]
+            start = False
+            if not more_follows:
+                break
+        else:
+            raise RadiaScanProtocolError("the screen picture does not end")
+        try:
+            return ScreenImage.from_stream(stream)
+        except ValueError as err:
+            raise RadiaScanProtocolError(str(err)) from err
+
     def read_event_log_usage_percent(self) -> float:
         pages = self.read_register(Register.EVENT_LOG_PAGES)
         used = self.read_register(Register.EVENT_LOG_PAGES_USED)
@@ -216,23 +232,6 @@ class RadiaScanClient:
 
     def set_screen(self, on: bool) -> None:
         self.write_register(Register.SCREEN_SLEEP, int(not on))
-
-    def power_on(self) -> None:
-        """Switch on a device that is plugged in but switched off.
-
-        Holds the Power key the way a finger would, until the device reports
-        that it is on. Does nothing to a device that is on already, because
-        the same key would switch it off.
-        """
-        if self.read_status().powered:
-            return
-        self._request(Command.PRESS_KEY, struct.pack("<I", KEY_POWER))
-        try:
-            give_up_at = time.monotonic() + _POWER_KEY_HOLD_SECONDS
-            while not self.read_status().powered and time.monotonic() < give_up_at:
-                time.sleep(0.1)
-        finally:
-            self._request(Command.PRESS_KEY, struct.pack("<I", KEY_NONE))
 
     def erase_event_log(self) -> None:
         """Erase every page of the event log. The records are lost."""

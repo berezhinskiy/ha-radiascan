@@ -198,3 +198,31 @@ def test_client_says_hello_before_anything_else(device, monkeypatch):
     client.write_settings(device.Settings(SETTINGS))
     assert client.read_status().raw == 0x128106
     client.close()
+
+
+def test_screen_image_decode(device):
+    width, height = 160, 128
+    blue, red, white = 0x001F, 0xF800, 0xFFFF
+    # Three different pixels, then the rest of the screen in one colour. A
+    # token counts up to 4095 pixels, so the rest takes several runs.
+    words = [3 << 4 | 0, blue, red, white]
+    left = width * height - 3
+    while left:
+        run = min(left, 4095)
+        words += [run << 4 | 1, blue]
+        left -= run
+    stream = b"".join(word.to_bytes(2, "little") for word in words)
+
+    screen = device.ScreenImage.from_stream(stream)
+
+    assert screen.pixels[:4] == (blue, red, white, blue)
+    assert len(screen.pixels) == width * height
+    png = screen.to_png(scale=2)
+    assert png.startswith(b"\x89PNG\r\n\x1a\n")
+    assert int.from_bytes(png[16:20], "big") == width * 2
+    assert int.from_bytes(png[20:24], "big") == height * 2
+
+
+def test_screen_image_rejects_a_short_stream(device):
+    with pytest.raises(ValueError):
+        device.ScreenImage.from_stream((10 << 4 | 1).to_bytes(2, "little") + b"\x1f\x00")

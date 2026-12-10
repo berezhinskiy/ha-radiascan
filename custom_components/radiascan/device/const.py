@@ -39,10 +39,10 @@ class Command(Enum):
     POLL_MEASUREMENTS = (0x00, 0x0A)
     IDENTITY = (0x01, 0x01)
     WRITE_SETTINGS = (0x02, 0x09)
-    PRESS_KEY = (0x02, 0x0A)
     READ_SETTINGS = (0x03, 0x09)
     SET_TIME = (0x03, 0x0A)
     READ_STATUS = (0x05, 0x00)
+    READ_SCREEN = (0x06, 0x0A)
     HELLO = (0x07, 0x00)
     ERASE_EVENT_LOG = (0x07, 0x0A)
     VERSIONS = (0x0A, 0x00)
@@ -51,10 +51,9 @@ class Command(Enum):
     WRITE_REGISTER = (0x25, 0x08)
 
 
-# Keys of the device, as sent with ``Command.PRESS_KEY``. A key stays pressed
-# until ``KEY_NONE`` is sent.
-KEY_NONE = 0
-KEY_POWER = 1
+# The colour screen, in pixels.
+SCREEN_WIDTH = 160
+SCREEN_HEIGHT = 128
 
 # --- Registers -------------------------------------------------------------
 

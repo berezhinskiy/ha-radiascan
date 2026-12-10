@@ -15,6 +15,7 @@ from .models import (
     Status,
     pulses_to_dose_rate,
 )
+from .screen import ScreenImage
 
 __all__ = [
     "DeviceInfo",
@@ -27,6 +28,7 @@ __all__ = [
     "RadiaScanError",
     "RadiaScanProtocolError",
     "ResultState",
+    "ScreenImage",
     "Settings",
     "Status",
     "pulses_to_dose_rate",
